@@ -63,7 +63,8 @@ services:
       start_period: 120s
 
     networks:
-      - mobility-network
+      mobility-network:
+        ipv4_address: 172.27.0.2
 
 
   cassandra2:
@@ -100,7 +101,8 @@ services:
       start_period: 120s
 
     networks:
-      - mobility-network
+      mobility-network:
+        ipv4_address: 172.27.0.3
 
 
   cassandra3:
@@ -137,7 +139,8 @@ services:
       start_period: 120s
 
     networks:
-      - mobility-network
+      mobility-network:
+        ipv4_address: 172.27.0.4
 
 
 volumes:
@@ -150,3 +153,8 @@ volumes:
 networks:
   mobility-network:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.27.0.0/16
+          ip_range: 172.27.1.0/24
+          gateway: 172.27.0.1

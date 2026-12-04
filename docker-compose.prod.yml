@@ -1,0 +1,14 @@
+
+services:
+
+  backend:
+    image: cheryle/mobility-backend:${IMAGE_TAG:?IMAGE_TAG required}
+    pull_policy: always
+
+  frontend:
+    image: cheryle/mobility-frontend:${IMAGE_TAG:?IMAGE_TAG required}
+    pull_policy: always
+
+  pipeline:
+    image: cheryle/mobility-pipeline:${IMAGE_TAG:?IMAGE_TAG required}
+    pull_policy: always
