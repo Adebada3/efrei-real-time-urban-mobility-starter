@@ -1,0 +1,24 @@
+
+FROM python:3.13-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+COPY docker/requirements-pipeline.txt requirements.txt
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+RUN groupadd --system appgroup \
+    && useradd --system --gid appgroup appuser \
+    && mkdir -p /app/data/processed \
+    && chown -R appuser:appgroup /app/data
+
+COPY --chown=appuser:appgroup starter/ starter/
+COPY --chown=appuser:appgroup data_pipeline/ data_pipeline/
+
+USER appuser
+
+CMD ["python", "-m", "data_pipeline.pipeline", "--postgres", "--cassandra", "--loop", "--interval", "300"]

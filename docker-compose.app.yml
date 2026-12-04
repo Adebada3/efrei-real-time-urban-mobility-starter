@@ -1,0 +1,138 @@
+
+services:
+
+  cassandra-init:
+    image: cassandra:4.1
+    restart: "no"
+
+    depends_on:
+      cassandra1:
+        condition: service_healthy
+      cassandra2:
+        condition: service_healthy
+      cassandra3:
+        condition: service_healthy
+
+    volumes:
+      - ./database/cassandra/init.cql:/scripts/init.cql:ro
+
+    entrypoint:
+      - cqlsh
+      - cassandra1
+      - "9042"
+      - "-f"
+      - /scripts/init.cql
+
+    networks:
+      - mobility-network
+
+
+  backend:
+    image: mobility-backend:local
+
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+
+    container_name: mobility-backend
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+      CASSANDRA_HOST: cassandra1,cassandra2,cassandra3
+      CASSANDRA_PORT: "9042"
+      CASSANDRA_KEYSPACE: ${CASSANDRA_KEYSPACE:-mobility}
+      CASSANDRA_DATACENTER: datacenter1
+
+    ports:
+      - "8000:8000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      cassandra-init:
+        condition: service_completed_successfully
+
+    networks:
+      - mobility-network
+
+
+  frontend:
+    image: mobility-frontend:local
+
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+
+    container_name: mobility-frontend
+    restart: unless-stopped
+
+    environment:
+      API_BASE_URL: http://backend:8000
+
+    ports:
+      - "8501:8501"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    networks:
+      - mobility-network
+
+
+  pipeline:
+    image: mobility-pipeline:local
+
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.pipeline
+
+    container_name: mobility-pipeline
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+      CASSANDRA_HOST: cassandra1,cassandra2,cassandra3
+      CASSANDRA_PORT: "9042"
+      CASSANDRA_KEYSPACE: ${CASSANDRA_KEYSPACE:-mobility}
+      CASSANDRA_DATACENTER: datacenter1
+
+      ETL_INTERVAL: ${ETL_INTERVAL:-300}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+    command:
+      - python
+      - -m
+      - data_pipeline.pipeline
+      - --postgres
+      - --cassandra
+      - --loop
+      - --interval
+      - "${ETL_INTERVAL:-300}"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      cassandra-init:
+        condition: service_completed_successfully
+
+    volumes:
+      - pipeline_data:/app/data/processed
+
+    networks:
+      - mobility-network
+
+
+volumes:
+  pipeline_data:
