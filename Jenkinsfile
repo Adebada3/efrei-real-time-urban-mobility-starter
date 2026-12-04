@@ -1,4 +1,3 @@
-
 pipeline {
 
     agent any
@@ -16,6 +15,7 @@ pipeline {
         SONAR_NETWORK = 'mobility-sonarqube_sonar-network'
         PYTHON_IMAGE = 'python:3.13-slim-bookworm'
         SCANNER_IMAGE = 'sonarsource/sonar-scanner-cli:latest'
+        DEPLOY_DIR = '/Users/cherylecheryle/Documents/projet_CICD/urban-mobility-deploy'
     }
 
     stages {
@@ -33,15 +33,31 @@ pipeline {
                 }
 
                 sh 'git log -1 --oneline'
+
+                echo "Build version: ${env.IMAGE_TAG}"
             }
         }
 
         stage('Prepare Environment') {
             steps {
                 sh '''
+                    set -e
+
                     docker version
                     docker compose version
                     docker pull "$PYTHON_IMAGE"
+
+                    test -d "$DEPLOY_DIR"
+                    test -f "$DEPLOY_DIR/.env"
+                    test -f "$DEPLOY_DIR/current-version"
+                    test -f "$DEPLOY_DIR/docker-compose.yml"
+                    test -f "$DEPLOY_DIR/docker-compose.app.yml"
+                    test -f "$DEPLOY_DIR/docker-compose.prod.yml"
+
+                    bash -n cicd/scripts/deploy.sh
+                    bash -n cicd/scripts/verify.sh
+
+                    echo "Deployment environment ready."
                 '''
             }
         }
@@ -109,6 +125,8 @@ pipeline {
                     )
                 ]) {
                     sh '''
+                        set -e
+
                         for service in backend frontend pipeline
                         do
                           docker build \
@@ -133,6 +151,7 @@ pipeline {
                     )
                 ]) {
                     sh '''
+                        set -e
                         set +x
 
                         export DOCKER_CONFIG="$(mktemp -d)"
@@ -157,17 +176,38 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy') {
+            steps {
+                echo "Deploying version: ${env.IMAGE_TAG}"
+
+                sh '''
+                    bash cicd/scripts/deploy.sh
+                '''
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                sh '''
+                    bash cicd/scripts/verify.sh
+                '''
+
+                echo "Deployment verified: ${env.IMAGE_TAG}"
+            }
+        }
     }
 
     post {
 
         success {
-            echo 'CI completed successfully.'
-            echo "Published version: ${env.IMAGE_TAG}"
+            echo 'CI/CD completed successfully.'
+            echo "Deployed version: ${env.IMAGE_TAG}"
         }
 
         failure {
-            echo 'Pipeline failed. Deployment blocked.'
+            echo 'CI/CD pipeline failed.'
+            echo 'Check deployment and rollback logs.'
         }
 
         always {
