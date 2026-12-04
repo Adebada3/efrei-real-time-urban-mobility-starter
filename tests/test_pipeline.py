@@ -266,4 +266,51 @@ def test_pipeline_with_postgres(
 
     assert len(result) == 1
     assert loaded == [1]
+    
+    
+
+def test_pipeline_with_both_databases(
+    monkeypatch,
+    tmp_path,
+    vehicle,
+    weather,
+):
+    monkeypatch.setattr(
+        pipeline,
+        "extract_data",
+        lambda: ([vehicle], weather),
+    )
+
+    monkeypatch.setattr(
+        pipeline,
+        "OUTPUT_DIR",
+        tmp_path,
+    )
+
+    loaded = []
+
+    monkeypatch.setattr(
+        pipeline,
+        "load_postgres",
+        lambda df: loaded.append("postgres"),
+    )
+
+    monkeypatch.setattr(
+        pipeline,
+        "load_cassandra",
+        lambda df: loaded.append("cassandra"),
+    )
+
+    result = pipeline.run_pipeline(
+        store_postgres=True,
+        store_cassandra=True,
+    )
+
+    assert len(result) == 1
+
+    assert loaded == [
+        "postgres",
+        "cassandra",
+    ]
+
 

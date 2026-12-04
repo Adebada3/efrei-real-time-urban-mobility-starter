@@ -9,6 +9,7 @@ from pathlib import Path
 from data_pipeline.extract import extract_data
 from data_pipeline.clean import clean_vehicles
 from data_pipeline.load_postgres import load_postgres
+from data_pipeline.load_cassandra import load_cassandra
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +17,10 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = ROOT_DIR / "data" / "processed"
 
 
-def run_pipeline(store_postgres=False):
+def run_pipeline(
+    store_postgres=False,
+    store_cassandra=False,
+):
     """Exécute un cycle de collecte et de transformation."""
 
     vehicles, weather = extract_data()
@@ -28,6 +32,8 @@ def run_pipeline(store_postgres=False):
 
     if store_postgres:
         load_postgres(df)
+    if store_cassandra:
+        load_cassandra(df)
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -93,6 +99,11 @@ def main():
         help="Enregistre les données dans PostgreSQL",
     )
     
+    parser.add_argument(
+        "--cassandra",
+        action="store_true",
+        help="Historise les données dans Cassandra",
+    )
     
     args = parser.parse_args()
 
@@ -101,10 +112,15 @@ def main():
 
     while True:
         try:
+            options = {}
+
             if args.postgres:
-                run_pipeline(store_postgres=True)
-            else:
-                run_pipeline()
+                options["store_postgres"] = True
+
+            if args.cassandra:
+                options["store_cassandra"] = True
+
+            run_pipeline(**options)
 
         except Exception:
             logger.exception("Échec du pipeline ETL")
