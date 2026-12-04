@@ -24,6 +24,7 @@ services:
     volumes:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
+      - /Users/cherylecheryle/Documents/projet_CICD/urban-mobility-deploy:/Users/cherylecheryle/Documents/projet_CICD/urban-mobility-deploy
 
     networks:
       - sonar-network
