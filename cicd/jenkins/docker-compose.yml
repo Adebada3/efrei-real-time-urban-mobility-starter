@@ -1,0 +1,37 @@
+
+name: mobility-jenkins
+
+services:
+
+  jenkins:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: mobility-jenkins:local
+    container_name: mobility-jenkins
+
+    restart: unless-stopped
+
+    user: root
+
+    environment:
+      JAVA_OPTS: "-Xms256m -Xmx1024m"
+
+    ports:
+      - "127.0.0.1:8081:8080"
+
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    networks:
+      - sonar-network
+
+volumes:
+  jenkins_home:
+
+networks:
+  sonar-network:
+    external: true
+    name: mobility-sonarqube_sonar-network

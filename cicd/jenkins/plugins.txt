@@ -1,0 +1,7 @@
+workflow-aggregator
+git
+credentials-binding
+docker-workflow
+ssh-agent
+junit
+pipeline-stage-view
