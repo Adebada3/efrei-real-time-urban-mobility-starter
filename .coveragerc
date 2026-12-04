@@ -1,0 +1,16 @@
+[run]
+branch = True
+relative_files = True
+source =
+    backend
+    data_pipeline
+    frontend
+    starter
+
+[report]
+show_missing = True
+precision = 2
+fail_under = 80
+
+[xml]
+output = coverage.xml
