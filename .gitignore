@@ -24,5 +24,8 @@ Thumbs.db
 output/
 snapshots/
 
+coverage.xml
+.coverage
+htmlcov/
 data/processed/
 data/raw/
