@@ -228,3 +228,42 @@ def test_main_failure(monkeypatch):
     monkeypatch.setattr(pipeline, "run_pipeline", fail)
 
     assert pipeline.main() == 1
+
+
+
+def test_pipeline_with_postgres(
+    monkeypatch,
+    tmp_path,
+    vehicle,
+    weather,
+):
+    monkeypatch.setattr(
+        pipeline,
+        "extract_data",
+        lambda: ([vehicle], weather),
+    )
+
+    monkeypatch.setattr(
+        pipeline,
+        "OUTPUT_DIR",
+        tmp_path,
+    )
+
+    loaded = []
+
+    def fake_load(df):
+        loaded.append(len(df))
+
+    monkeypatch.setattr(
+        pipeline,
+        "load_postgres",
+        fake_load,
+    )
+
+    result = pipeline.run_pipeline(
+        store_postgres=True
+    )
+
+    assert len(result) == 1
+    assert loaded == [1]
+

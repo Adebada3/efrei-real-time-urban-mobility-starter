@@ -8,6 +8,7 @@ from pathlib import Path
 
 from data_pipeline.extract import extract_data
 from data_pipeline.clean import clean_vehicles
+from data_pipeline.load_postgres import load_postgres
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +16,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = ROOT_DIR / "data" / "processed"
 
 
-def run_pipeline():
+def run_pipeline(store_postgres=False):
     """Exécute un cycle de collecte et de transformation."""
 
     vehicles, weather = extract_data()
@@ -24,6 +25,9 @@ def run_pipeline():
 
     if df.empty:
         raise ValueError("Aucun véhicule valide après nettoyage.")
+
+    if store_postgres:
+        load_postgres(df)
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -83,6 +87,13 @@ def main():
         help="Intervalle en secondes",
     )
 
+    parser.add_argument(
+        "--postgres",
+        action="store_true",
+        help="Enregistre les données dans PostgreSQL",
+    )
+    
+    
     args = parser.parse_args()
 
     if args.interval <= 0:
@@ -90,7 +101,10 @@ def main():
 
     while True:
         try:
-            run_pipeline()
+            if args.postgres:
+                run_pipeline(store_postgres=True)
+            else:
+                run_pipeline()
 
         except Exception:
             logger.exception("Échec du pipeline ETL")
